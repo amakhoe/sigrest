@@ -1,0 +1,58 @@
+// Prisma schema — Postgres hosted on Supabase.
+// Connection URLs live in prisma.config.ts (migrations) and lib/prisma.ts (runtime).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// One row per Clerk user. Clerk owns credentials and sessions;
+// this table holds app-side profile data keyed by the Clerk user id.
+model User {
+  id          String    @id @default(cuid())
+  clerkId     String    @unique
+  email       String    @unique
+  firstName   String?
+  lastName    String?
+  imageUrl    String?
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  hospitals Hospital[]
+
+  @@map("users")
+}
+
+enum HospitalOwnership {
+  PUBLIC
+  PRIVATE
+  NGO
+}
+
+model Hospital {
+  id             String            @id @default(cuid())
+  name           String
+  ownership      HospitalOwnership @default(PUBLIC)
+  location       String // street address or GPS description
+  district       String
+  province       String?
+  responsibility String // person or entity in charge (e.g. director, ministry)
+  phone          String?
+  email          String?
+  bedCapacity    Int?
+  notes          String?
+
+  createdById String
+  createdBy   User   @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([district])
+  @@map("hospitals")
+}
